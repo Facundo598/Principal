@@ -1,0 +1,857 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gestión de Estándares de Operaciones</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Iconos Lucide -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    /* Estilos personalizados para scrollbar suave */
+    ::-webkit-scrollbar {width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #f1f5f9; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px;}
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 font-sans antialiased min-h-screen flex flex-col">
+
+  <div class="max-w-7xl mx-auto w-full p-4 md:p-8 space-y-6 flex-1">
+    
+    <!-- Encabezado Principal -->
+    <header class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200/80 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+      <div class="space-y-1.5">
+        <div class="flex items-center gap-2 text-blue-600 font-semibold text-xs tracking-wider uppercase">
+          <i data-lucide="shield-check" class="w-4 h-4"></i>
+          Sector de Operaciones
+        </div>
+        <h1 class="text-2xl md:text-3xl font-extrabold text-slate-900 tracking-tight">
+          Portal de Estándares de Operaciones
+        </h1>
+        <p class="text-sm text-slate-500 max-w-2xl">
+          Instructivos operativos y procedimientos de control para GÜE11, GÜE12, GÜE13, TG01 y servicios auxiliares.
+        </p>
+      </div>
+      
+      <!-- Acciones de Encabezado -->
+      <div class="flex flex-wrap items-center gap-3">
+        <button 
+          onclick="exportToCSV()" 
+          class="inline-flex items-center gap-2 px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm rounded-xl border border-slate-300/70 transition-all"
+          title="Exportar registros filtrados a CSV"
+        >
+          <i data-lucide="download" class="w-4 h-4"></i>
+          Exportar
+        </button>
+      </div>
+    </header>
+
+    <!-- Tarjetas de Estadísticas / Resumen -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200/80 flex items-center gap-4">
+        <div class="p-3 bg-blue-50 text-blue-600 rounded-lg">
+          <i data-lucide="files" class="w-6 h-6"></i>
+        </div>
+        <div>
+          <p class="text-xs text-slate-500 font-medium">Total Documentos</p>
+          <h3 id="statTotal" class="text-xl font-bold text-slate-900">0</h3>
+        </div>
+      </div>
+
+      <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200/80 flex items-center gap-4">
+        <div class="p-3 bg-indigo-50 text-indigo-600 rounded-lg">
+          <i data-lucide="layers" class="w-6 h-6"></i>
+        </div>
+        <div>
+          <p class="text-xs text-slate-500 font-medium">Áreas Operativas</p>
+          <h3 id="statAreas" class="text-xl font-bold text-slate-900">0</h3>
+        </div>
+      </div>
+
+      <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200/80 flex items-center gap-4">
+        <div class="p-3 bg-emerald-50 text-emerald-600 rounded-lg">
+          <i data-lucide="filter" class="w-6 h-6"></i>
+        </div>
+        <div>
+          <p class="text-xs text-slate-500 font-medium">Coincidencias Filtro</p>
+          <h3 id="statFiltered" class="text-xl font-bold text-slate-900">0</h3>
+        </div>
+      </div>
+
+      <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200/80 flex items-center gap-4">
+        <div class="p-3 bg-amber-50 text-amber-600 rounded-lg">
+          <i data-lucide="calendar" class="w-6 h-6"></i>
+        </div>
+        <div>
+          <p class="text-xs text-slate-500 font-medium">Última Actualización</p>
+          <h3 id="statRecentDate" class="text-sm font-bold text-slate-900 truncate">-</h3>
+        </div>
+      </div>
+    </div>
+
+    <!-- Barra de Búsqueda y Filtros -->
+    <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200/80 flex flex-col md:flex-row gap-3 items-center justify-between">
+      <div class="relative flex-1 w-full">
+        <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+          <i data-lucide="search" class="w-4 h-4"></i>
+        </div>
+        <input 
+          type="text" 
+          id="searchInput" 
+          placeholder="Buscar por ID, título, fecha o área (ej: 6373, GUE13, TG01, bomba)..." 
+          class="w-full pl-10 pr-10 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition-all"
+          oninput="handleSearchInput()"
+        >
+        <button 
+          id="clearSearchBtn" 
+          onclick="clearSearch()" 
+          class="hidden absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600"
+        >
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div class="flex flex-col sm:flex-row gap-3 w-full md:w-auto">
+        <!-- Selector de Área Responsable -->
+        <div class="w-full sm:w-60">
+          <select 
+            id="areaFilter" 
+            onchange="applyFilters()"
+            class="w-full py-2.5 px-3 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition-all"
+          >
+            <option value="">Todas las áreas / unidades</option>
+          </select>
+        </div>
+
+        <!-- Registros por página -->
+        <div class="w-full sm:w-36">
+          <select 
+            id="pageSizeSelect" 
+            onchange="changePageSize()"
+            class="w-full py-2.5 px-3 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition-all"
+          >
+            <option value="10">10 por pág.</option>
+            <option value="25" selected>25 por pág.</option>
+            <option value="50">50 por pág.</option>
+            <option value="100">100 por pág.</option>
+            <option value="all">Ver todos</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tabla Principal -->
+    <div class="bg-white rounded-xl shadow-sm border border-slate-200/80 overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse" id="docsTable">
+          <thead>
+            <tr class="bg-slate-100/80 border-b border-slate-200 text-xs font-bold uppercase tracking-wider text-slate-600 select-none">
+              <th onclick="sortTable('id')" class="py-3.5 px-4 w-24 cursor-pointer hover:bg-slate-200/60 transition-colors">
+                <div class="flex items-center gap-1.5">
+                  <span>ID</span>
+                  <i id="sort-icon-id" data-lucide="arrow-up-down" class="w-3.5 h-3.5 text-slate-400"></i>
+                </div>
+              </th>
+              <th onclick="sortTable('fecha')" class="py-3.5 px-4 w-36 cursor-pointer hover:bg-slate-200/60 transition-colors">
+                <div class="flex items-center gap-1.5">
+                  <span>Publicación</span>
+                  <i id="sort-icon-fecha" data-lucide="arrow-up-down" class="w-3.5 h-3.5 text-slate-400"></i>
+                </div>
+              </th>
+              <th onclick="sortTable('titulo')" class="py-3.5 px-4 cursor-pointer hover:bg-slate-200/60 transition-colors">
+                <div class="flex items-center gap-1.5">
+                  <span>Título del Estándar / Instructivo</span>
+                  <i id="sort-icon-titulo" data-lucide="arrow-up-down" class="w-3.5 h-3.5 text-slate-400"></i>
+                </div>
+              </th>
+              <th onclick="sortTable('area')" class="py-3.5 px-4 w-56 cursor-pointer hover:bg-slate-200/60 transition-colors">
+                <div class="flex items-center gap-1.5">
+                  <span>Área Responsable</span>
+                  <i id="sort-icon-area" data-lucide="arrow-up-down" class="w-3.5 h-3.5 text-slate-400"></i>
+                </div>
+              </th>
+              <th class="py-3.5 px-4 w-44 text-center">Acciones</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100 text-sm" id="tableBody">
+            <!-- Filas dinámicas -->
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Estado cuando la búsqueda no coincide -->
+      <div id="noResults" class="hidden text-center py-12 px-4 text-slate-500">
+        <i data-lucide="search-x" class="w-12 h-12 mx-auto mb-3 text-slate-300"></i>
+        <p class="font-semibold text-slate-700 text-base">No se encontraron estándares operativos</p>
+        <p class="text-xs text-slate-400 mt-1 max-w-sm mx-auto">No hay registros que coincidan con la búsqueda o filtro seleccionado.</p>
+        <button onclick="resetFilters()" class="mt-4 px-3.5 py-2 text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg transition-colors">
+          Limpiar filtros
+        </button>
+      </div>
+
+      <!-- Paginación -->
+      <div id="paginationContainer" class="bg-slate-50/80 px-4 py-3 border-t border-slate-200/80 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-600">
+        <div id="paginationInfo">
+          Mostrando 0 de 0 resultados
+        </div>
+        <div class="flex items-center gap-1" id="paginationControls">
+          <!-- Botones de paginación dinámicos -->
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Modal Formulario CRUD -->
+  <div id="crudModal" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-lg overflow-hidden transform transition-all">
+      <div class="px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+        <h3 id="modalTitle" class="text-lg font-bold text-slate-900">Agregar Nuevo Estándar</h3>
+        <button onclick="closeModal()" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form id="docForm" onsubmit="handleFormSubmit(event)" class="p-6 space-y-4">
+        <input type="hidden" id="editIndex" value="-1">
+        
+        <div class="grid grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">ID Documento *</label>
+            <input 
+              type="text" 
+              id="formId" 
+              required 
+              placeholder="Ej: 6374"
+              class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white"
+            >
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Fecha Publicación *</label>
+            <input 
+              type="date" 
+              id="formFecha" 
+              required 
+              class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white"
+            >
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Título / Nombre del Instructivo *</label>
+          <input 
+            type="text" 
+            id="formTitulo" 
+            required 
+            placeholder="Ej: PRUEBA SISTEMA FIJO CONTRA INCENDIO"
+            class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white"
+          >
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Área / Unidad Responsable *</label>
+          <input 
+            type="text" 
+            id="formArea" 
+            list="areaSuggestions"
+            required 
+            placeholder="Ej: Operaciones GUE 13"
+            class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white"
+          >
+          <datalist id="areaSuggestions">
+            <!-- Sugerencias dinámicas -->
+          </datalist>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">URL Personalizada (Opcional)</label>
+          <input 
+            type="url" 
+            id="formUrl" 
+            placeholder="Dejar en blanco para autogenerar URL de Intranet"
+            class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white"
+          >
+        </div>
+
+        <div class="pt-4 flex items-center justify-end gap-3 border-t border-slate-100">
+          <button 
+            type="button" 
+            onclick="closeModal()" 
+            class="px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-100 rounded-xl transition-colors"
+          >
+            Cancelar
+          </button>
+          <button 
+            type="submit" 
+            class="px-4 py-2 text-sm font-semibold bg-blue-600 hover:bg-blue-700 text-white rounded-xl shadow-sm transition-colors"
+          >
+            Guardar Estándar
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    // Datos iniciales por defecto
+    const initialData = [
+      { id: "6373", fecha: "2026-09-12", titulo: "ARRANQUE SEMANAL GRUPO DIESEL SCANIA", area: "Operaciones" },
+      { id: "6359", fecha: "2026-05-13", titulo: "MANIOBRAS ANTE FALLA DEL INTERRUPTOR 152-GSU - TG01", area: "Operaciones TG01" },
+      { id: "6247", fecha: "2026-05-13", titulo: "LAVADO DE FILTROS MULTIMEDIAS", area: "Operaciones TG01" },
+      { id: "6106", fecha: "2026-09-14", titulo: "PREVENTIVO DE ROTACION TURBINA GUE11", area: "Operaciones GUE 11 - GUE 12" },
+      { id: "6091", fecha: "2025-07-17", titulo: "ENSAYO PARADA DE EMERGENCIA CALDERA GUE13", area: "Operaciones GUE 13" },
+      { id: "6085", fecha: "2024-11-11", titulo: "SISTEMA DE HIDROGENO", area: "Operaciones GUE 13" },
+      { id: "6057", fecha: "2026-01-02", titulo: "HABILITACION DE OPERADORES", area: "Operaciones" },
+      { id: "6046", fecha: "2026-03-31", titulo: "CONTROL DE DUCHAS DE EMERGENCIA", area: "Producción de agua" },
+      { id: "6040", fecha: "2024-12-30", titulo: "PRUEBA DE SIRENA", area: "Operaciones" },
+      { id: "6035", fecha: "2023-09-27", titulo: "PREVENTIVO RECIRCULACION AGUA DE ENFRIAMIENTO GUE 12", area: "Operaciones GUE 11 - GUE 12" },
+      { id: "6009", fecha: "2023-08-09", titulo: "OPERACION DE SISTEMA UPS DE TG 01", area: "Operaciones TG01" },
+      { id: "6004", fecha: "2023-08-09", titulo: "GUE 13 OPERACION DE SISTEMA UPS DE SALA DE COMANDO", area: "Operaciones GUE 13" },
+      { id: "6001", fecha: "2023-07-14", titulo: "PREVENTIVO MENSUAL PARA CONSERVACION DE CALDERA AUXILIAR", area: "Operaciones" },
+      { id: "5999", fecha: "2024-12-18", titulo: "PREVENTIVO DE CONTROL DE GAS METANO TG01", area: "Operaciones TG01" },
+      { id: "5998", fecha: "2023-08-22", titulo: "PREVENTIVO DE PÉRDIDA DE GAS METANO GUE13", area: "Operaciones GUE 13" },
+      { id: "5994", fecha: "2026-05-13", titulo: "ARRANQUE SEMANAL GRUPO DIESEL CAT", area: "Operaciones TG01" },
+      { id: "5984", fecha: "2023-06-28", titulo: "INSPECCION VISUAL GRUPO DIESEL CAT", area: "Operaciones" },
+      { id: "5982", fecha: "2023-06-28", titulo: "PRUEBA DE LOS SISTEMA FIJOS CONTRA INCENDIO", area: "Operaciones GUE 11 - GUE 12" },
+      { id: "5981", fecha: "2025-09-22", titulo: "PREVENTIVO ROTACION DE BOMBAS PLANTA AGUA", area: "Producción de agua" },
+      { id: "5979", fecha: "2023-06-27", titulo: "CONTROL DE EQUIPOS EN GUE13 Y 2X63 MW CON UNIDADES FUERA DE SERVICIO", area: "Operaciones" },
+      { id: "5973", fecha: "2024-11-11", titulo: "ENSAYO DE PARADA DE EMERGENCIA TURBINA INCENDIO TABLERO HD06U129 GÜE 13", area: "Operaciones GUE 13" },
+      { id: "5972", fecha: "2024-11-11", titulo: "ENSAYO DE PARADA DE EMERGENCIA TURBINA INCENDIO TABLERO HD05U123 GÜE 13", area: "Operaciones GUE 13" },
+      { id: "5971", fecha: "2024-11-11", titulo: "ENSAYO DE PARADA DE EMERGENCIA TURBINA INCENDIO TABLERO HD05U122 GÜE 13", area: "Operaciones GUE 13" },
+      { id: "5969", fecha: "2024-11-11", titulo: "ENSAYO DE PARADA DE EMERGENCIA TURBINA INCENDIO TABLERO HD05U103 GÜE 13", area: "Operaciones GUE 13" },
+      { id: "5968", fecha: "2024-04-24", titulo: "ENSAYO DE PARADA DE EMERGENCIA TURBINA PANEL BAI GÜE13", area: "Operaciones GUE 13" },
+      { id: "5967", fecha: "2024-04-24", titulo: "ENSAYO DE PARADA DE EMERGENCIA TURBINA INCENDIO PANEL BAI GÜE 13", area: "Operaciones GUE 13" },
+      { id: "5937", fecha: "2026-05-11", titulo: "OPERACIÓN DE BOMBA DE AGUA EN EL PROCESO DE ABLANDAMIENTO", area: "Producción de agua" },
+      { id: "5935", fecha: "2022-11-01", titulo: "GÜE13 HABILITACION DE PLANTA DE GAS", area: "Operaciones GUE 13" },
+      { id: "5933", fecha: "2022-11-01", titulo: "CALENTAMIENTO DE ACEITE DE TURBINA GÜE13", area: "Operaciones GUE 13" },
+      { id: "5932", fecha: "2025-02-25", titulo: "CALENTAMIENTO DE ACEITE GUE12", area: "Operaciones GUE 11 - GUE 12" },
+      { id: "5931", fecha: "2024-12-30", titulo: "CALENTAMIENTO DE ACEITE GUE11", area: "Operaciones GUE 11 - GUE 12" },
+      { id: "5930", fecha: "2024-10-25", titulo: "CALENTAMIENTO DE ACEITE MINERAL EN TG01", area: "Operaciones TG01" },
+      { id: "5917", fecha: "2022-10-31", titulo: "CONTROL VISUAL DE POTENCIA INSTALADA DE ILUMINACIÓN CTG", area: "Operaciones" },
+      { id: "5916", fecha: "2023-07-25", titulo: "GÜE13 PRUEBA DE BOMBAS DEL SISTEMA FIJO CONTRA INCENDIO", area: "Operaciones GUE 13" },
+      { id: "5911", fecha: "2024-11-08", titulo: "INSTRUCTIVO DE ARRANQUE BOMBAS P-280A/B", area: "Operaciones TG01" },
+      { id: "5910", fecha: "2024-12-30", titulo: "INSTRUCTIVO DE ARRANQUE BOMBAS P-200A/B", area: "Operaciones TG01" },
+      { id: "5902", fecha: "2024-12-18", titulo: "NAVEGACION DE EX2100", area: "Operaciones TG01" },
+      { id: "5810", fecha: "2025-12-17", titulo: "RECORRIDA DEL OPERADOR DE CAMPO EN TG01", area: "Operaciones TG01" },
+      { id: "5809", fecha: "2025-02-25", titulo: "PREVENTIVO DE OPERACIÓN VÁLVULAS DE BLOQUEO Y VENTEO DEL SISTEMA DE GAS DE BOP DE TG01", area: "Operaciones TG01" },
+      { id: "5760", fecha: "2022-07-18", titulo: "CALDERA AUXILIAR PUESTA EN MARCHA", area: "Operaciones GUE 11 - GUE 12" },
+      { id: "5759", fecha: "2020-10-22", titulo: "NORMALIZACION DE NIVELES DE PILETAS GUEMTV12", area: "Operaciones GUE 11 - GUE 12" },
+      { id: "5756", fecha: "2020-10-22", titulo: "ARRANQUE DE LOS VENTILADORES DE TORRES DE ENFRIAMIENTO DE GUEMTV12", area: "Operaciones GUE 11 - GUE 12" },
+      { id: "5755", fecha: "2025-02-25", titulo: "LLENADO DE LAS CAMARAS DE AGUA DEL CONDENSADOR GUEMTV12", area: "Operaciones GUE 11 - GUE 12" },
+      { id: "5754", fecha: "2021-11-01", titulo: "ARRANQUE DE EYECTORES A CHORRO DE AGUA GUEMTV12", area: "Operaciones GUE 11 - GUE 12" },
+      { id: "5753", fecha: "2021-11-01", titulo: "ARRANQUE DE LAS BOMBAS DEL CIRCUITO SECUNDARIO GUEMTV12", area: "Operaciones GUE 11 - GUE 12" },
+      { id: "5752", fecha: "2021-11-01", titulo: "SISTEMA EXTERNO DE FILTRADO DE ACEITE DE TURBINA GUEMTV12", area: "Operaciones GUE 11 - GUE 12" },
+      { id: "5751", fecha: "2023-09-01", titulo: "ANULACION TEMPORARIA DE PROTECCIONES", area: "Operaciones" },
+      { id: "5750", fecha: "2021-11-01", titulo: "ARRANQUE DE LAS BOMBAS DE CIRCULACION Y ELEVACION GUEMTV12", area: "Operaciones GUE 11 - GUE 12" },
+      { id: "5745", fecha: "2022-07-18", titulo: "ROTACION DE EQUIPOS DUALES GÜE13", area: "Operaciones GUE 13" },
+      { id: "5744", fecha: "2023-09-25", titulo: "OPERACIÓN DE LA ESTACIÓN DEL BY PASS DE ALTA PRESIÓN", area: "Operaciones GUE 13" },
+      { id: "5743", fecha: "2024-12-30", titulo: "MANIOBRAS EN SISTEMA DE SELLO DE BAJA PRESION GUEMTV12", area: "Operaciones GUE 11 - GUE 12" },
+      { id: "5742", fecha: "2022-05-02", titulo: "MANIOBRAS EN SISTEMA DE ACEITE GUEMTV12", area: "Operaciones GUE 11 - GUE 12" },
+      { id: "5738", fecha: "2022-08-17", titulo: "GÜE13 - CALENTADORES DE ALTA PRESIÓN", area: "Operaciones GUE 13" },
+      { id: "5606", fecha: "2024-11-11", titulo: "PREVENTIVO DE CONTROL DE BOMBA DE CORRIENTE CONTINUA MOT-0109", area: "Operaciones TG01" },
+      { id: "5588", fecha: "2022-09-06", titulo: "GUEMTV12 - BOMBAS DE CIRCUITO PRINCIPAL DE ENFRIAMIENTO", area: "Operaciones GUE 11 - GUE 12" },
+      { id: "5582", fecha: "2022-08-17", titulo: "GUE13 EVACUACION- BARRIDO Y LLENADO DEL GENERADOR CON H2", area: "Operaciones GUE 13" },
+      { id: "5580", fecha: "2024-07-22", titulo: "DESCRIPCIÓN Y OPERACIÓN DEL SISTEMA CONTRA INCENDIO DE CUARTOS ELÉCTRICOS", area: "Operaciones TG01" },
+      { id: "5577", fecha: "2022-08-16", titulo: "GUEMTV12 - SISTEMA DE SELLO DE BAJA PRESION", area: "Operaciones GUE 11 - GUE 12" },
+      { id: "5574", fecha: "2024-12-18", titulo: "LAVADO ON-LINE DEL COMPRESOR DE ALTA PRESIÓN DE TG01", area: "Operaciones TG01" },
+      { id: "5572", fecha: "2023-06-23", titulo: "GÜE13-CONTROL DE DESAIRES Y DRENAJES DE CALDERA", area: "Operaciones GUE 13" },
+      { id: "5571", fecha: "2024-12-18", titulo: "LAVADO ON-LINE DEL COMPRESOR DE BAJA PRESIÓN DE TG01", area: "Operaciones TG01" },
+      { id: "5568", fecha: "2024-11-11", titulo: "PUESTA EN MARCHA DE COMPRESOR DE GAS DE TG01", area: "Operaciones TG01" },
+      { id: "5567", fecha: "2022-10-13", titulo: "GUEMTV12 - REARMADO DE RELE", area: "Operaciones GUE 11 - GUE 12" },
+      { id: "5565", fecha: "2023-06-23", titulo: "HABILITACIÓN DEL SISTEMA DE SELLOS DE ALTA PRESIÓN DE GUE12", area: "Operaciones GUE 11 - GUE 12" },
+      { id: "5564", fecha: "2025-03-18", titulo: "OPERACION DE EQUIPO DE GIRO GUE12", area: "Operaciones GUE 11 - GUE 12" },
+      { id: "5562", fecha: "2023-06-23", titulo: "CALENTAMEINTO DEL SISTEMA DE ACEITE DE GUE12", area: "Operaciones GUE 11 - GUE 12" },
+      { id: "5557", fecha: "2022-10-31", titulo: "ELABORACIÓN DE TRENDS EN DCS PGP DE ABB GUE 13", area: "Operaciones GUE 13" },
+      { id: "5556", fecha: "2024-09-02", titulo: "HABILITACION DE PLANTA DE GAS Y LINEA DE ALIMENTACION DE GAS A TG01", area: "Operaciones TG01" },
+      { id: "5555", fecha: "2023-06-20", titulo: "GÜE13 ENFRIADORES AGUA-AGUA HABILITACION CAMBIO Y BLOQUEO", area: "Operaciones GUE 13" },
+      { id: "5554", fecha: "2022-10-19", titulo: "GUE13 NORMALIZACION Y CONTROL DE NIVEL DE PILETA CIRCUITO SECUNDARIO DE REFRIGERACION", area: "Operaciones GUE 13" },
+      { id: "5553", fecha: "2022-10-19", titulo: "PUESTA EN MARCHA Y CONTROL DE LAS BOMBAS DEL CIRCUITO DE REFRIGERACION PRINCIPAL", area: "Operaciones GUE 13" },
+      { id: "5552", fecha: "2022-07-20", titulo: "GUEMTV13 PUESTA EN MARCHA Y CONTROL DE LAS BOMBAS DEL CIRCUITO SECUNDARIO DE REFRIGERACION", area: "Operaciones GUE 13" },
+      { id: "5551", fecha: "2019-12-09", titulo: "GUEMTV 13 PUESTA EN MARCHA Y CONTROL DE LAS BOMBAS DEL CIRCUITO DE REFRIGERACION DEL ALTERNADOR Y EXCITADOR", area: "Operaciones GUE 13" },
+      { id: "5550", fecha: "2022-10-31", titulo: "GUE13 PUESTA EN MARCHA Y CONTROL BOMBAS DE ELEVACION A TANQUE ELEVADO DE 16 M3", area: "Operaciones GUE 13" },
+      { id: "5549", fecha: "2022-10-31", titulo: "GUE13 REPOSICIÓN DE TUBOS DE HIDROGENO", area: "Operaciones GUE 13" },
+      { id: "5545", fecha: "2023-07-11", titulo: "GUE13 OPERACIÓN DE LA ESTACIÓN DEL BY PASS DE BAJA PRESIÓN", area: "Operaciones GUE 13" },
+      { id: "5544", fecha: "2023-07-11", titulo: "GUE13 CALENTAMIENTO DE BRIDAS Y CAMARAS DE VALVULAS", area: "Operaciones GUE 13" },
+      { id: "5541", fecha: "2023-06-20", titulo: "GUE13 PUESTA EN SERVICIO DEL EQUIPO DE GIRO", area: "Operaciones GUE 13" },
+      { id: "5540", fecha: "2019-12-09", titulo: "GUEMTV13 PUESTA EN MARCHA DE BOMBAS Y MANIOBRAS EN LOS SISTEMAS DE ACEITE", area: "Operaciones GUE 13" },
+      { id: "5537", fecha: "2023-06-23", titulo: "NIVEL DE DOMO AUTOMATIZADO DEL LAZO DE CALDERA DE GUE13", area: "Operaciones GUE 13" },
+      { id: "5536", fecha: "2022-10-31", titulo: "GUE13 ENCENDIDO DE CALDERA", area: "Operaciones GUE 13" },
+      { id: "5534", fecha: "2022-07-18", titulo: "MANIOBRAS EN DESAIRES Y DRENAJES PARA ARRANQUE DE CALDERA", area: "Operaciones GUE 13" },
+      { id: "5533", fecha: "2024-07-01", titulo: "PUESTA EN MARCHA DE VENTILADOR DE TORRE DE ENFRIAMIENTO", area: "Operaciones TG01" },
+      { id: "5532", fecha: "2022-10-31", titulo: "GUE13 LLENADO DE CALDERA", area: "Operaciones GUE 13" },
+      { id: "5531", fecha: "2023-06-20", titulo: "ARRANQUE VENTILADOR DE RECIRCULACION DE HUMOS", area: "Operaciones GUE 13" },
+      { id: "5530", fecha: "2024-11-11", titulo: "CAMBIO DE COMPRESORES DE AIRE DE INSTRUMENTOS DE TG01", area: "Operaciones TG01" },
+      { id: "5529", fecha: "2023-06-20", titulo: "PUESTA EN MARCHA Y CONTROL DE LAS BOMBAS DE VACIO DEL CIRCUITO DE REFRIGERACION", area: "Operaciones GUE 13" },
+      { id: "5528", fecha: "2022-10-13", titulo: "GUE13 ARRANQUE CALENTADOR DE AIRE REGENERATIVO", area: "Operaciones GUE 13" },
+      { id: "5527", fecha: "2023-06-20", titulo: "ARRANQUE VENTILADOR DE TIRO FORZADO", area: "Operaciones GUE 13" },
+      { id: "5526", fecha: "2023-06-20", titulo: "GUE13 VENTILADOR ESCAPE DE SELLOS PUESTA EN MARCHA", area: "Operaciones GUE 13" },
+      { id: "5524", fecha: "2022-09-06", titulo: "GUE13-BOMBA EXTRACCION DE CONDENSADO 2° ETAPA PUESTA EN MARCHA", area: "Operaciones GUE 13" },
+      { id: "5523", fecha: "2025-06-25", titulo: "BOMBA EXTRACCION DE CONDENSADO 1A ETAPA PUESTA EN MARCHA", area: "Operaciones GUE 13" },
+      { id: "5519", fecha: "2022-11-07", titulo: "GUE11 - PRUEBA DE CAJA DE MANÓSTATO", area: "Operaciones GUE 11 - GUE 12" },
+      { id: "5518", fecha: "2022-10-31", titulo: "CAMBIO DE RAMAL PLANTA DE GAS DE GUE11", area: "Operaciones GUE 11 - GUE 12" },
+      { id: "5517", fecha: "2022-09-09", titulo: "GUEMTV11 - BOMBAS DEL CIRCUITO PRINCIPAL DE ENFRIAMIENTO", area: "Operaciones GUE 11 - GUE 12" },
+      { id: "5515", fecha: "2022-10-19", titulo: "PRUEBA DE PRESOSTATO DEL SISTEMA FIJO CONTRA INCENDIO", area: "Operaciones TG01" },
+      { id: "5514", fecha: "2024-11-11", titulo: "CAMBIO DE COLUMNA Y FILTRO DEL SISTEMA DE ACEITE SINTÉTICO DE SUMINISTRO Y DE BARRIDO", area: "Operaciones TG01" },
+      { id: "5484", fecha: "2025-02-25", titulo: "HABILITACION DE GAS A PILOTOS Y QUEMADORES GUE11", area: "Operaciones GUE 11 - GUE 12" },
+      { id: "5483", fecha: "2023-06-28", titulo: "ARRANQUE DE LOS COMPRESORES DE AIRE DE INSTRUMENTOS DE GUE11", area: "Operaciones GUE 11 - GUE 12" },
+      { id: "5468", fecha: "2024-10-16", titulo: "PREVENTIVO DE ILUMINACION DE EMERGENCIA DE TG01", area: "Operaciones TG01" },
+      { id: "5467", fecha: "2024-10-25", titulo: "MANIOBRAS PARA CONSIGNAR COMPRESORES DE AIRE DE INSTRUMENTOS DE TG01", area: "Operaciones TG01" },
+      { id: "5466", fecha: "2025-02-25", titulo: "ENSAYO DE BOMBAS DE AGUA DEL SISTEMA CONTRA INCENDIO", area: "Operaciones TG01" },
+      { id: "5465", fecha: "2026-05-13", titulo: "ARRANQUE DE EQUIPOS ALIMENTADOS DESDE BARRA MCC GTG Y MCC INTERCOOLER", area: "Operaciones TG01" },
+      { id: "5463", fecha: "2022-10-19", titulo: "ARRANQUE DE TG01 CON GRUPO DIESEL CAT (CON TENSION EN SISTEMA)", area: "Operaciones TG01" },
+      { id: "5460", fecha: "2022-08-16", titulo: "CONDENSADOR ENSAYO DE HERMETICIDAD GUE11", area: "Operaciones GUE 11 - GUE 12" },
+      { id: "5432", fecha: "2022-09-06", titulo: "TOMA DE MUESTRA Y MEDICIÓN DE EMISIONES GASEOSAS", area: "Operaciones Laboratorio" },
+      { id: "5430", fecha: "2022-07-18", titulo: "PRUEBA DE CAJA DE MANÓSTATO GUEMTV12", area: "Operaciones GUE 11 - GUE 12" },
+      { id: "5429", fecha: "2022-06-27", titulo: "HABILITACIÓN LÍNEA DE GAS GUEMTV12", area: "Operaciones GUE 11 - GUE 12" },
+      { id: "5428", fecha: "2022-08-16", titulo: "GUEMTV11/GUEMTV12 - MANIOBRAS EN VENTEOS Y DRENAJES", area: "Operaciones GUE 11 - GUE 12" },
+      { id: "5427", fecha: "2022-06-27", titulo: "LLENADO DE CALDERA (PARA CONSERVACION) GUEMTV12", area: "Operaciones GUE 11 - GUE 12" },
+      { id: "5425", fecha: "2021-01-07", titulo: "EFLUENTE LIQUIDO MEDICIÓN DE CAUDAL Y CONDUCTIVIDAD", area: "Producción de agua" },
+      { id: "5423", fecha: "2025-07-17", titulo: "ARRANQUE DE VTF GUEMTV12", area: "Operaciones GUE 11 - GUE 12" },
+      { id: "5419", fecha: "2025-03-18", titulo: "ARRANQUE DE VTF GUEMTV11", area: "Operaciones GUE 11 - GUE 12" },
+      { id: "5418", fecha: "2025-03-18", titulo: "VENTILADOR ESCAPE DE SELLOS GUEMTV11", area: "Operaciones GUE 11 - GUE 12" },
+      { id: "5417", fecha: "2025-09-22", titulo: "MUESTREO DE AGUA POTABLE", area: "Operaciones Laboratorio" },
+      { id: "5408", fecha: "2026-05-13", titulo: "SISTEMA OSMOSIS INVERSA", area: "Producción de agua" },
+      { id: "5400", fecha: "2021-01-07", titulo: "MEDICION DE NIVELES FREATICOS DE POZOS Y TOMA DE MUESTRA", area: "Producción de agua" },
+      { id: "5396", fecha: "2024-10-25", titulo: "PUESTA EN MARCHA DEL CALENTADOR INDIRECTO DE GAS DE TG01", area: "Operaciones TG01" },
+      { id: "5395", fecha: "2024-09-02", titulo: "RECEPCION DE ACIDO SULFURICO Y SODA CAUSTICA", area: "Operaciones Laboratorio" },
+      { id: "5394", fecha: "2021-01-07", titulo: "OPERACION Y REGENERACION DE TRENES DESMINERALIZADORES DE GUE 11 Y GUE 12", area: "Producción de agua" },
+      { id: "5393", fecha: "2026-04-27", titulo: "SISTEMA DE PULIDO DE CONDENSADO", area: "Producción de agua" },
+      { id: "5392", fecha: "2021-01-07", titulo: "SISTEMA DE DESMINERALIZACION", area: "Producción de agua" },
+      { id: "5391", fecha: "2020-09-01", titulo: "SISTEMA DE ABLANDAMIENTO", area: "Producción de agua" },
+      { id: "5390", fecha: "2025-09-22", titulo: "CONTROL DE NIVEL DE TORRES DE ENFRIAMIENTO Y PILETAS DE AGUA CRUDA", area: "Producción de agua" },
+      { id: "5386", fecha: "2026-04-27", titulo: "MANIOBRAS EN TG01 DURANTE UN CERO TOTAL SIN INCENDIO", area: "Operaciones TG01" },
+      { id: "5380", fecha: "2021-01-07", titulo: "OPERACION Y REGENERACION DE TRENES DESMINERALIZADORES DE GUE 13", area: "Producción de agua" },
+      { id: "5379", fecha: "2020-09-01", titulo: "OPERACION Y REGENERACION DE LA PLANTA DE PULIDO DE CONDENSADO", area: "Producción de agua" },
+      { id: "5353", fecha: "2020-09-01", titulo: "OPERACION Y REGENERACION DE ABLANDADORES DE GUE 13", area: "Producción de agua" },
+      { id: "5338", fecha: "2024-11-01", titulo: "OPERACION Y REGENERACION DE ABLANDADORES DE GUE 11 Y GUE 12", area: "Producción de agua" },
+      { id: "5336", fecha: "2024-11-01", titulo: "MEDICION DE CAUDAL DE EFLUENTES", area: "Producción de agua" },
+      { id: "5334", fecha: "2024-11-11", titulo: "NORMALIZACION DEL SISTEMA DE INYECCION DE AGUA PARA NOX", area: "Operaciones TG01" },
+      { id: "6361", fecha: "2026-05-13", titulo: "MANIOBRAS ANTE FALLA DEL INTERRUPTOR 132KV GUE11", area: "Operaciones GUE 11 - GUE 12" },
+      { id: "5516", fecha: "2022-08-17", titulo: "NORMALIZACION DE NIVELES DE PILETAS GUE11", area: "Operaciones GUE 11 - GUE 12" },
+      { id: "5587", fecha: "2022-07-18", titulo: "NORMALIZACIÓN DE NIVEL DE DOMO GUEMTV12", area: "Operaciones GUE 11 - GUE 12" },
+      { id: "6364", fecha: "2026-05-13", titulo: "PUESTA A TIERRA EN CELDA DE 6.6 KV 3-OBB13 EN VINCULACION CON 1-OBA25", area: "Operaciones GUE 13" },
+      { id: "6363", fecha: "2026-05-13", titulo: "PUESTA A TIERRA EN CELDA DE 6.6 KV 3OBB-06 ALIMENTADOR A RL21M101", area: "Operaciones GUE 13" },
+      { id: "6322", fecha: "2026-04-27", titulo: "MANIOBRAS ANTE UN CERO TOTAL EN GUE13", area: "Operaciones GUE 13" },
+      { id: "6002", fecha: "2024-04-11", titulo: "RECIRCULACION DE ACEITE DE TURBINA GUE13", area: "Operaciones GUE 13" },
+      { id: "6084", fecha: "2024-12-18", titulo: "LAVADO OFF LINE LPC", area: "Operaciones TG01" },
+      { id: "6083", fecha: "2024-10-25", titulo: "ARRANQUE GD CAT SIMULANDO 0 TOTAL", area: "Operaciones TG01" },
+      { id: "6062", fecha: "2026-05-13", titulo: "SOPLADO CASA DE FILTROS TG01", area: "Operaciones TG01" }
+    ];
+
+    // Variables de Estado de la Aplicación
+    let documents = [];
+    let filteredData = [];
+    let currentPage = 1;
+    let pageSize = 25;
+    let currentSort = { column: 'fecha', direction: 'desc' };
+
+    // Construcción de URL predeterminada
+    function buildDocumentUrl(id) {
+      return `https://intranet.espaciopampa.com/estandares/Lists/Estandares/estandar.aspx?ID=${id}`;
+    }
+
+    // Carga Inicial de Datos desde localStorage o arreglo base
+    function initData() {
+      const stored = localStorage.getItem('op_standards_data');
+      if (stored) {
+        try {
+          documents = JSON.parse(stored);
+        } catch (e) {
+          documents = [...initialData];
+        }
+      } else {
+        documents = [...initialData];
+      }
+
+      // Garantizar que todos tengan URL
+      documents.forEach(item => {
+        if (!item.url) item.url = buildDocumentUrl(item.id);
+      });
+
+      setupAreaFilterOptions();
+      applyFilters();
+    }
+
+    // Persistir datos en el navegador
+    function saveData() {
+      localStorage.setItem('op_standards_data', JSON.stringify(documents));
+    }
+
+    // Configurar Opciones de Filtro y Sugerencias de Áreas
+    function setupAreaFilterOptions() {
+      const areaSelect = document.getElementById('areaFilter');
+      const dataList = document.getElementById('areaSuggestions');
+      const selectedValue = areaSelect.value;
+
+      const uniqueAreas = [...new Set(documents.map(item => item.area.trim()))].sort();
+      
+      areaSelect.innerHTML = '<option value="">Todas las áreas / unidades</option>';
+      dataList.innerHTML = '';
+
+      uniqueAreas.forEach(area => {
+        const option = document.createElement('option');
+        option.value = area;
+        option.textContent = area;
+        areaSelect.appendChild(option);
+
+        const listOption = document.createElement('option');
+        listOption.value = area;
+        dataList.appendChild(listOption);
+      });
+
+      areaSelect.value = selectedValue;
+    }
+
+    // Generar Badge de Colores por Área
+    function getAreaBadgeClass(area) {
+      const lower = area.toLowerCase();
+      if (lower.includes('gue 13') || lower.includes('gue13')) {
+        return 'bg-purple-50 text-purple-700 border-purple-200';
+      } else if (lower.includes('gue 11') || lower.includes('gue 12') || lower.includes('gue11')) {
+        return 'bg-blue-50 text-blue-700 border-blue-200';
+      } else if (lower.includes('tg01') || lower.includes('tg 01')) {
+        return 'bg-amber-50 text-amber-800 border-amber-200';
+      } else if (lower.includes('agua')) {
+        return 'bg-cyan-50 text-cyan-700 border-cyan-200';
+      } else if (lower.includes('laboratorio')) {
+        return 'bg-emerald-50 text-emerald-700 border-emerald-200';
+      }
+      return 'bg-slate-100 text-slate-700 border-slate-200';
+    }
+
+    // Aplicar Búsqueda, Filtro y Ordenamiento
+    function applyFilters() {
+      const searchQuery = document.getElementById('searchInput').value.toLowerCase().trim();
+      const selectedArea = document.getElementById('areaFilter').value;
+
+      // Filtrar
+      filteredData = documents.filter(item => {
+        const matchesSearch = 
+          item.id.toLowerCase().includes(searchQuery) ||
+          item.fecha.toLowerCase().includes(searchQuery) ||
+          item.titulo.toLowerCase().includes(searchQuery) ||
+          item.area.toLowerCase().includes(searchQuery);
+
+        const matchesArea = selectedArea === "" || item.area.trim() === selectedArea;
+
+        return matchesSearch && matchesArea;
+      });
+
+      // Ordenar
+      filteredData.sort((a, b) => {
+        let valA = a[currentSort.column] || '';
+        let valB = b[currentSort.column] || '';
+
+        if (currentSort.column === 'id') {
+          const numA = parseInt(valA, 10) || 0;
+          const numB = parseInt(valB, 10) || 0;
+          return currentSort.direction === 'asc' ? numA - numB : numB - numA;
+        }
+
+        return currentSort.direction === 'asc' 
+          ? valA.localeCompare(valB, 'es', { numeric: true }) 
+          : valB.localeCompare(valA, 'es', { numeric: true });
+      });
+
+      currentPage = 1;
+      updateStats();
+      renderTable();
+    }
+
+    // Cambiar Criterio de Ordenamiento
+    function sortTable(column) {
+      if (currentSort.column === column) {
+        currentSort.direction = currentSort.direction === 'asc' ? 'desc' : 'asc';
+      } else {
+        currentSort.column = column;
+        currentSort.direction = 'asc';
+      }
+
+      // Actualizar Iconos
+      ['id', 'fecha', 'titulo', 'area'].forEach(col => {
+        const icon = document.getElementById(`sort-icon-${col}`);
+        if (icon) {
+          if (col === currentSort.column) {
+            icon.setAttribute('data-lucide', currentSort.direction === 'asc' ? 'arrow-up' : 'arrow-down');
+            icon.className = 'w-3.5 h-3.5 text-blue-600';
+          } else {
+            icon.setAttribute('data-lucide', 'arrow-up-down');
+            icon.className = 'w-3.5 h-3.5 text-slate-400';
+          }
+        }
+      });
+
+      applyFilters();
+    }
+
+    // Renderizar Filas de la Tabla
+    function renderTable() {
+      const tbody = document.getElementById('tableBody');
+      const noResults = document.getElementById('noResults');
+
+      tbody.innerHTML = '';
+
+      if (filteredData.length === 0) {
+        noResults.classList.remove('hidden');
+        document.getElementById('paginationContainer').classList.add('hidden');
+        lucide.createIcons();
+        return;
+      }
+
+      noResults.classList.add('hidden');
+      document.getElementById('paginationContainer').classList.remove('hidden');
+
+      // Calcular Paginación
+      const totalItems = filteredData.length;
+      const calcPageSize = pageSize === 'all' ? totalItems : parseInt(pageSize, 10);
+      const totalPages = Math.ceil(totalItems / calcPageSize) || 1;
+
+      if (currentPage > totalPages) currentPage = totalPages;
+
+      const startIndex = (currentPage - 1) * calcPageSize;
+      const endIndex = Math.min(startIndex + calcPageSize, totalItems);
+      const pageItems = filteredData.slice(startIndex, endIndex);
+
+      pageItems.forEach(item => {
+        const originalIndex = documents.findIndex(d => d.id === item.id);
+        const row = document.createElement('tr');
+        row.className = 'hover:bg-slate-50/80 transition-colors group';
+
+        const badgeClass = getAreaBadgeClass(item.area);
+
+        row.innerHTML = `
+          <td class="py-3.5 px-4 font-mono text-xs font-semibold text-slate-500">${item.id}</td>
+          <td class="py-3.5 px-4 text-slate-600 text-xs whitespace-nowrap font-medium">${item.fecha}</td>
+          <td class="py-3.5 px-4 font-semibold text-slate-800 leading-snug">${item.titulo}</td>
+          <td class="py-3.5 px-4">
+            <span class="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-semibold border ${badgeClass}">
+              ${item.area}
+            </span>
+          </td>
+          <td class="py-3.5 px-4 text-center whitespace-nowrap">
+            <div class="flex items-center justify-center gap-1.5">
+              <a href="${item.url}" target="_blank" rel="noopener noreferrer" 
+                 class="inline-flex items-center gap-1 px-2.5 py-1.5 bg-blue-50 text-blue-700 hover:bg-blue-100 rounded-lg text-xs font-semibold transition-colors"
+                 title="Abrir en Intranet">
+                <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+                <span>Abrir</span>
+              </a>
+              <button onclick="editDocument(${originalIndex})" 
+                      class="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition-colors" 
+                      title="Editar registro">
+                <i data-lucide="edit-3" class="w-4 h-4"></i>
+              </button>
+              <button onclick="deleteDocument(${originalIndex})" 
+                      class="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors" 
+                      title="Eliminar registro">
+                <i data-lucide="trash-2" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </td>
+        `;
+        tbody.appendChild(row);
+      });
+
+      renderPaginationControls(startIndex, endIndex, totalItems, totalPages);
+      lucide.createIcons();
+    }
+
+    // Renderizar Controles de Paginación
+    function renderPaginationControls(start, end, total, totalPages) {
+      const info = document.getElementById('paginationInfo');
+      const controls = document.getElementById('paginationControls');
+
+      info.textContent = `Mostrando ${total > 0 ? start + 1 : 0} a ${end} de ${total} registros`;
+      controls.innerHTML = '';
+
+      if (totalPages <= 1) return;
+
+      // Botón Anteriores
+      const prevBtn = document.createElement('button');
+      prevBtn.className = `px-2.5 py-1.5 rounded-lg border text-xs font-medium transition-colors ${currentPage === 1 ? 'border-slate-200 text-slate-300 cursor-not-allowed' : 'border-slate-300 bg-white hover:bg-slate-50 text-slate-700'}`;
+      prevBtn.innerHTML = '<i data-lucide="chevron-left" class="w-3.5 h-3.5"></i>';
+      prevBtn.disabled = currentPage === 1;
+      prevBtn.onclick = () => { if (currentPage > 1) { currentPage--; renderTable(); } };
+      controls.appendChild(prevBtn);
+
+      // Números de Página
+      for (let i = 1; i <= totalPages; i++) {
+        if (i === 1 || i === totalPages || (i >= currentPage - 1 && i <= currentPage + 1)) {
+          const pageBtn = document.createElement('button');
+          pageBtn.className = `px-3 py-1.5 rounded-lg border text-xs font-semibold transition-colors ${i === currentPage ? 'bg-blue-600 text-white border-blue-600' : 'bg-white border-slate-300 hover:bg-slate-50 text-slate-700'}`;
+          pageBtn.textContent = i;
+          pageBtn.onclick = () => { currentPage = i; renderTable(); };
+          controls.appendChild(pageBtn);
+        } else if (i === currentPage - 2 || i === currentPage + 2) {
+          const dots = document.createElement('span');
+          dots.className = 'px-1 text-slate-400';
+          dots.textContent = '...';
+          controls.appendChild(dots);
+        }
+      }
+
+      // Botón Siguiente
+      const nextBtn = document.createElement('button');
+      nextBtn.className = `px-2.5 py-1.5 rounded-lg border text-xs font-medium transition-colors ${currentPage === totalPages ? 'border-slate-200 text-slate-300 cursor-not-allowed' : 'border-slate-300 bg-white hover:bg-slate-50 text-slate-700'}`;
+      nextBtn.innerHTML = '<i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>';
+      nextBtn.disabled = currentPage === totalPages;
+      nextBtn.onclick = () => { if (currentPage < totalPages) { currentPage++; renderTable(); } };
+      controls.appendChild(nextBtn);
+    }
+
+    // Actualización de Tarjetas Estadísticas
+    function updateStats() {
+      document.getElementById('statTotal').textContent = documents.length;
+      
+      const uniqueAreas = new Set(documents.map(d => d.area.trim())).size;
+      document.getElementById('statAreas').textContent = uniqueAreas;
+
+      document.getElementById('statFiltered').textContent = filteredData.length;
+
+      if (documents.length > 0) {
+        const dates = documents.map(d => d.fecha).filter(Boolean).sort().reverse();
+        document.getElementById('statRecentDate').textContent = dates[0] || '-';
+      } else {
+        document.getElementById('statRecentDate').textContent = '-';
+      }
+    }
+
+    // Funciones de Búsqueda y Filtros
+    function handleSearchInput() {
+      const value = document.getElementById('searchInput').value;
+      const clearBtn = document.getElementById('clearSearchBtn');
+      if (value.length > 0) {
+        clearBtn.classList.remove('hidden');
+      } else {
+        clearBtn.classList.add('hidden');
+      }
+      applyFilters();
+    }
+
+    function clearSearch() {
+      document.getElementById('searchInput').value = '';
+      document.getElementById('clearSearchBtn').classList.add('hidden');
+      applyFilters();
+    }
+
+    function changePageSize() {
+      pageSize = document.getElementById('pageSizeSelect').value;
+      currentPage = 1;
+      renderTable();
+    }
+
+    function resetFilters() {
+      document.getElementById('searchInput').value = '';
+      document.getElementById('areaFilter').value = '';
+      document.getElementById('clearSearchBtn').classList.add('hidden');
+      applyFilters();
+    }
+
+    // Modal Formulario CRUD
+    function openModal(editIndex = -1) {
+      const modal = document.getElementById('crudModal');
+      const form = document.getElementById('docForm');
+      const modalTitle = document.getElementById('modalTitle');
+
+      form.reset();
+      document.getElementById('editIndex').value = editIndex;
+
+      if (editIndex >= 0) {
+        const item = documents[editIndex];
+        modalTitle.textContent = 'Editar Estándar Operativo';
+        document.getElementById('formId').value = item.id;
+        document.getElementById('formFecha').value = item.fecha;
+        document.getElementById('formTitulo').value = item.titulo;
+        document.getElementById('formArea').value = item.area;
+        document.getElementById('formUrl').value = item.url || '';
+      } else {
+        modalTitle.textContent = 'Agregar Nuevo Estándar';
+        document.getElementById('formFecha').value = new Date().toISOString().split('T')[0];
+      }
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeModal() {
+      const modal = document.getElementById('crudModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function handleFormSubmit(e) {
+      e.preventDefault();
+      
+      const editIndex = parseInt(document.getElementById('editIndex').value, 10);
+      const id = document.getElementById('formId').value.trim();
+      const fecha = document.getElementById('formFecha').value;
+      const titulo = document.getElementById('formTitulo').value.trim();
+      const area = document.getElementById('formArea').value.trim();
+      let customUrl = document.getElementById('formUrl').value.trim();
+
+      if (!customUrl) {
+        customUrl = buildDocumentUrl(id);
+      }
+
+      const newItem = { id, fecha, titulo, area, url: customUrl };
+
+      if (editIndex >= 0) {
+        documents[editIndex] = newItem;
+      } else {
+        documents.unshift(newItem);
+      }
+
+      saveData();
+      setupAreaFilterOptions();
+      applyFilters();
+      closeModal();
+    }
+
+    function editDocument(index) {
+      openModal(index);
+    }
+
+    function deleteDocument(index) {
+      if (confirm(`¿Estás seguro de que deseas eliminar el estándar con ID: ${documents[index].id}?`)) {
+        documents.splice(index, 1);
+        saveData();
+        setupAreaFilterOptions();
+        applyFilters();
+      }
+    }
+
+    // Exportar datos filtrados a CSV
+    function exportToCSV() {
+      if (filteredData.length === 0) {
+        alert("No hay datos para exportar.");
+        return;
+      }
+
+      const headers = ["ID", "Fecha Publicacion", "Titulo del Estandar", "Area Responsable", "Enlace URL"];
+      const rows = filteredData.map(d => [
+        `"${d.id}"`,
+        `"${d.fecha}"`,
+        `"${d.titulo.replace(/"/g, '""')}"`,
+        `"${d.area.replace(/"/g, '""')}"`,
+        `"${d.url}"`
+      ]);
+
+      const csvContent = "data:text/csv;charset=utf-8,\uFEFF" + [headers.join(","), ...rows.map(e => e.join(","))].join("\n");
+      const encodedUri = encodeURI(csvContent);
+      const link = document.createElement("a");
+      link.setAttribute("href", encodedUri);
+      link.setAttribute("download", `estandares_operaciones_${new Date().toISOString().split('T')[0]}.csv`);
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    }
+
+    // Inicializar aplicación al cargar DOM
+    document.addEventListener('DOMContentLoaded', () => {
+      initData();
+    });
+  </script>
+</body>
+</html>
